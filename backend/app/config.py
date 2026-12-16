@@ -1,0 +1,20 @@
+from pydantic_settings import BaseSettings
+from pathlib import Path
+
+
+class Settings(BaseSettings):
+    app_name: str = "pitch-replay-api"
+    debug: bool = True
+    host: str = "0.0.0.0"
+    port: int = 8000
+    upload_dir: Path = Path("uploads")
+    processing_dir: Path = Path("processing")
+    output_dir: Path = Path("outputs")
+    max_upload_mb: int = 500
+    allowed_extensions: list[str] = [".mp4", ".mov", ".avi", ".mkv"]
+
+    class Config:
+        env_file = ".env"
+
+
+settings = Settings()
