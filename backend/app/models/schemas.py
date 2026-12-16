@@ -85,3 +85,31 @@ class MatchSummary(BaseModel):
 
 class MatchListResponse(BaseModel):
     matches: List[MatchSummary]
+
+
+class PaymentInitiate(BaseModel):
+    match_id: Optional[str] = None
+    phone_number: str
+    amount: float
+
+
+class PaymentResponse(BaseModel):
+    id: int
+    user_id: str
+    phone_number: str
+    amount: float
+    currency: str
+    status: str
+    checkout_request_id: Optional[str] = None
+    merchant_request_id: Optional[str] = None
+    mpesa_receipt_number: Optional[str] = None
+    result_code: Optional[str] = None
+    result_desc: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PaymentCallback(BaseModel):
+    Body: dict

@@ -10,6 +10,7 @@ import HomeScreen from "../src/screens/HomeScreen";
 import UploadScreen from "../src/screens/UploadScreen";
 import StatsScreen from "../src/screens/StatsScreen";
 import RenderScreen from "../src/screens/RenderScreen";
+import PaymentScreen from "../src/screens/PaymentScreen";
 import LoginScreen from "../src/screens/LoginScreen";
 import SignupScreen from "../src/screens/SignupScreen";
 
@@ -43,6 +44,7 @@ function MainNavigator() {
           <Stack.Screen name="Upload" component={UploadScreen} />
           <Stack.Screen name="Stats" component={StatsScreen} />
           <Stack.Screen name="Render" component={RenderScreen} />
+          <Stack.Screen name="Payment" component={PaymentScreen} />
         </Stack.Navigator>
       </SafeAreaView>
     </NavigationContainer>

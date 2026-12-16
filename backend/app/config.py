@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     supabase_anon_key: str = "sb_publishable_wl0jFNE7Y314ZaOR7-AefA_yELKAJ_P"
     supabase_service_role_key: str = ""
 
+    # Daraja M-Pesa (Safaricom Kenya)
+    daraja_consumer_key: str = ""
+    daraja_consumer_secret: str = ""
+    daraja_shortcode: str = ""
+    daraja_passkey: str = ""
+    daraja_environment: str = "sandbox"
+    daraja_callback_url: str = ""
+
     class Config:
         env_file = ".env"
 

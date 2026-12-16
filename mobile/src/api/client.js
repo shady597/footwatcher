@@ -88,4 +88,14 @@ export const getVideoUrl = (filename: string) => {
   return `${API_BASE}/outputs/${filename}`;
 };
 
+export const initiatePayment = async (params: any) => {
+  const response = await api.post("/api/payments/initiate", params);
+  return response.data;
+};
+
+export const getPaymentStatus = async (checkoutRequestId: string) => {
+  const response = await api.get(`/api/payments/status/${checkoutRequestId}`);
+  return response.data;
+};
+
 export default api;
