@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     max_upload_mb: int = 500
     allowed_extensions: list[str] = [".mp4", ".mov", ".avi", ".mkv"]
 
+    # Supabase Auth
+    supabase_url: str = "https://hqobyhbwfboyspnuyhau.supabase.co"
+    supabase_anon_key: str = "sb_publishable_wl0jFNE7Y314ZaOR7-AefA_yELKAJ_P"
+    supabase_service_role_key: str = ""
+
     class Config:
         env_file = ".env"
 

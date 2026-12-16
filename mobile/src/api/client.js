@@ -1,14 +1,25 @@
 import axios from "axios";
 import { Constants } from "expo";
+import { supabase } from "../supabaseClient";
 
 const API_BASE = Constants.expoConfig?.extra?.API_BASE || "http://localhost:8000";
 
 const api = axios.create({
   baseURL: API_BASE,
   timeout: 30000,
-  headers: {
-    "Content-Type": "application/json",
-  },
+});
+
+api.interceptors.request.use(async (config) => {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch (e) {
+    // No session, proceed without token
+  }
+  return config;
 });
 
 export const uploadVideo = async (fileUri: string) => {

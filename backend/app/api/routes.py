@@ -2,13 +2,14 @@
 
 import shutil
 from pathlib import Path
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks, Depends
 from fastapi.responses import FileResponse
 
 from app.config import settings
 from app.jobs import job_store
 from app.services.stats_service import StatsService
 from app.services.render_service import RenderService
+from app.auth import get_current_user
 from app.models.schemas import (
     UploadResponse,
     JobResponse,
@@ -43,11 +44,13 @@ def _get_extract_service():
     return ExtractService()
 
 
-def _save_upload(file: UploadFile) -> Path:
+def _save_upload(file: UploadFile, user_id: str) -> Path:
     ext = Path(file.filename).suffix.lower()
     if ext not in settings.allowed_extensions:
         raise HTTPException(status_code=400, detail=f"Unsupported file type: {ext}")
-    dest = settings.upload_dir / file.filename
+    user_dir = settings.upload_dir / user_id
+    user_dir.mkdir(parents=True, exist_ok=True)
+    dest = user_dir / file.filename
     with dest.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
     return dest
@@ -57,9 +60,10 @@ def _save_upload(file: UploadFile) -> Path:
 async def upload_video(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user),
 ):
     """Upload a match video file. Returns a video_id for subsequent extract."""
-    dest = _save_upload(file)
+    dest = _save_upload(file, current_user["user_id"])
     video_id = dest.stem
     return UploadResponse(
         job_id=video_id,
@@ -74,12 +78,14 @@ async def calibrate_video(
     video_id: str,
     background_tasks: BackgroundTasks,
     every_s: float = Form(4.0),
+    current_user: dict = Depends(get_current_user),
 ):
     """Create a calibration skeleton for a video. User places anchors via UI."""
-    video_path = settings.upload_dir / f"{video_id}.mp4"
+    user_dir = settings.upload_dir / current_user["user_id"]
+    video_path = user_dir / f"{video_id}.mp4"
     if not video_path.exists():
         for ext in settings.allowed_extensions:
-            candidate = settings.upload_dir / f"{video_id}{ext}"
+            candidate = user_dir / f"{video_id}{ext}"
             if candidate.exists():
                 video_path = candidate
                 break
@@ -106,19 +112,21 @@ async def extract_video(
     resolution: int = Form(768),
     detector: str = Form("rfdetr"),
     home_attacks: str = Form(None),
+    current_user: dict = Depends(get_current_user),
 ):
     """Run the full extraction pipeline on an uploaded video."""
-    video_path = settings.upload_dir / f"{video_id}.mp4"
+    user_dir = settings.upload_dir / current_user["user_id"]
+    video_path = user_dir / f"{video_id}.mp4"
     if not video_path.exists():
         for ext in settings.allowed_extensions:
-            candidate = settings.upload_dir / f"{video_id}{ext}"
+            candidate = user_dir / f"{video_id}{ext}"
             if candidate.exists():
                 video_path = candidate
                 break
         else:
             raise HTTPException(status_code=404, detail="Video not found")
 
-    output_dir = settings.output_dir / video_id
+    output_dir = settings.output_dir / current_user["user_id"] / video_id
     calibration_path = None
     if calibration_id:
         calibration_path = settings.processing_dir / f"{calibration_id}_calibration.json"
@@ -142,7 +150,7 @@ async def extract_video(
 
 
 @router.get("/jobs/{job_id}", response_model=JobResponse)
-async def get_job(job_id: str):
+async def get_job(job_id: str, current_user: dict = Depends(get_current_user)):
     """Get the status of a background job."""
     job = job_store.get(job_id)
     if not job:
@@ -151,28 +159,29 @@ async def get_job(job_id: str):
 
 
 @router.get("/matches", response_model=MatchListResponse)
-async def list_matches():
-    """List all processed matches."""
-    return MatchListResponse(matches=_get_stats_service().list_matches())
+async def list_matches(current_user: dict = Depends(get_current_user)):
+    """List all processed matches for the current user."""
+    user_output_dir = settings.output_dir / current_user["user_id"]
+    return MatchListResponse(matches=_get_stats_service().list_matches(user_output_dir))
 
 
 @router.get("/matches/{match_id}/stats", response_model=StatsResponse)
-async def get_stats(match_id: str):
+async def get_stats(match_id: str, current_user: dict = Depends(get_current_user)):
     """Get whole-clip stats for a processed match."""
-    match_dir = settings.output_dir / match_id
+    match_dir = settings.output_dir / current_user["user_id"] / match_id
     if not match_dir.exists():
         raise HTTPException(status_code=404, detail="Match not found")
-    result = _get_stats_service().get_stats(match_id)
+    result = _get_stats_service().get_stats(match_dir)
     return result
 
 
 @router.get("/matches/{match_id}/summary")
-async def get_match_summary(match_id: str):
+async def get_match_summary(match_id: str, current_user: dict = Depends(get_current_user)):
     """Get a lightweight match summary."""
-    match_dir = settings.output_dir / match_id
+    match_dir = settings.output_dir / current_user["user_id"] / match_id
     if not match_dir.exists():
         raise HTTPException(status_code=404, detail="Match not found")
-    return _get_stats_service().get_match_summary(match_id)
+    return _get_stats_service().get_match_summary(match_dir)
 
 
 @router.post("/render/{match_id}", response_model=JobResponse)
@@ -192,15 +201,17 @@ async def render_match(
     labels: str = Form("id"),
     control: bool = Form(False),
     lines: bool = Form(False),
+    current_user: dict = Depends(get_current_user),
 ):
     """Render an MP4 replay from a processed match clip."""
-    match_dir = settings.output_dir / match_id
+    match_dir = settings.output_dir / current_user["user_id"] / match_id
     if not match_dir.exists():
         raise HTTPException(status_code=404, detail="Match not found")
 
     job = job_store.create("render")
+    user_render_service = RenderService(settings.output_dir / current_user["user_id"])
     background_tasks.add_task(
-        _get_render_service().render,
+        user_render_service.render,
         match_id,
         output_name,
         size=size,
@@ -220,18 +231,18 @@ async def render_match(
 
 
 @router.get("/matches/{match_id}/video/{filename}")
-async def get_video(match_id: str, filename: str):
+async def get_video(match_id: str, filename: str, current_user: dict = Depends(get_current_user)):
     """Serve a rendered video file."""
-    file_path = settings.output_dir / filename
+    file_path = settings.output_dir / current_user["user_id"] / filename
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Video not found")
     return FileResponse(path=file_path, media_type="video/mp4")
 
 
 @router.get("/matches/{match_id}/frames")
-async def get_frames(match_id: str):
+async def get_frames(match_id: str, current_user: dict = Depends(get_current_user)):
     """Serve frames.parquet as JSON for mobile consumption."""
-    match_dir = settings.output_dir / match_id
+    match_dir = settings.output_dir / current_user["user_id"] / match_id
     frames_path = match_dir / "frames.parquet"
     if not frames_path.exists():
         raise HTTPException(status_code=404, detail="Frames not found")
