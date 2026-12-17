@@ -94,25 +94,11 @@ export default function HomeScreen({ navigation }) {
     setRefreshing(false);
   };
 
-  if (loading) {
+  if (loading && matches.length === 0) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: COLORS.bg }}>
         <ActivityIndicator size="large" color={COLORS.primary} />
         <Text style={{ marginTop: 12, color: COLORS.textSecondary }}>Loading matches…</Text>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: COLORS.bg }}>
-        <Text style={{ color: "#FF3B30", textAlign: "center", marginBottom: 16 }}>{error}</Text>
-        <TouchableOpacity
-          onPress={() => loadMatches()}
-          style={styles.exportBtn}
-        >
-          <Text style={styles.exportBtnText}>Retry</Text>
-        </TouchableOpacity>
       </View>
     );
   }
@@ -128,6 +114,17 @@ export default function HomeScreen({ navigation }) {
           <Text style={styles.uploadBtnText}>Upload</Text>
         </TouchableOpacity>
       </View>
+
+      {error && (
+        <View style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, borderRadius: 12, backgroundColor: "rgba(255, 59, 48, 0.12)", borderWidth: 1, borderColor: "rgba(255, 59, 48, 0.3)", flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Text style={{ color: "#FF6961", fontSize: 13, flex: 1, marginRight: 12 }}>
+            Could not reach server ({error})
+          </Text>
+          <TouchableOpacity onPress={() => loadMatches()} style={styles.exportBtn}>
+            <Text style={styles.exportBtnText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {matches.length === 0 ? (
         <View style={styles.empty}>

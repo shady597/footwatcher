@@ -1,5 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect } from "react";
-import { Alert } from "react-native";
+import React, { createContext, useContext, useReducer, useCallback } from "react";
 import * as api from "../api/client";
 
 const initialState = {
@@ -43,7 +42,7 @@ export const JobContext = createContext(null);
 export const JobProvider = ({ children }) => {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  const createJob = async (jobType, jobFn) => {
+  const createJob = useCallback(async (jobType, jobFn) => {
     dispatch({ type: "SET_LOADING", payload: true });
     try {
       const job = await jobFn();
@@ -53,9 +52,9 @@ export const JobProvider = ({ children }) => {
       dispatch({ type: "SET_ERROR", payload: err.message || "Job creation failed" });
       return null;
     }
-  };
+  }, []);
 
-  const pollJob = async (jobId) => {
+  const pollJob = useCallback(async (jobId) => {
     try {
       const job = await api.getJob(jobId);
       dispatch({ type: "JOB_UPDATED", payload: job });
@@ -64,9 +63,10 @@ export const JobProvider = ({ children }) => {
       dispatch({ type: "SET_ERROR", payload: err.message || "Failed to poll job" });
       return null;
     }
-  };
+  }, []);
 
-  const loadMatches = async () => {
+  const loadMatches = useCallback(async () => {
+    dispatch({ type: "CLEAR_ERROR" });
     dispatch({ type: "SET_LOADING", payload: true });
     try {
       const data = await api.listMatches();
@@ -74,10 +74,6 @@ export const JobProvider = ({ children }) => {
     } catch (err) {
       dispatch({ type: "SET_ERROR", payload: err.message || "Failed to load matches" });
     }
-  };
-
-  useEffect(() => {
-    loadMatches();
   }, []);
 
   return (
