@@ -21,33 +21,51 @@ def _get_jwks():
         return resp.json()
 
 
+def _find_jwk(kid: str):
+    jwks = _get_jwks()
+    for k in jwks.get("keys", []):
+        if k.get("kid") == kid:
+            return k
+    # Retry once with fresh JWKS in case Supabase rotated keys
+    _get_jwks.cache_clear()
+    jwks = _get_jwks()
+    for k in jwks.get("keys", []):
+        if k.get("kid") == kid:
+            return k
+    return None
+
+
 def verify_supabase_token(token: str) -> dict:
     """Verify a Supabase JWT and return the user payload."""
     try:
         unverified = jwt.get_unverified_header(token)
         kid = unverified.get("kid")
-        jwks = _get_jwks()
+        jwk_data = _find_jwk(kid)
 
-        key = None
-        for k in jwks.get("keys", []):
-            if k.get("kid") == kid:
-                key = jwt.algorithms.RSAAlgorithm.from_jwk(k)
-                break
-
-        if key is None:
+        if jwk_data is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Unable to find matching key",
             )
 
+        signing_key = jwt.PyJWK.from_dict(jwk_data)
+        alg = unverified.get("alg") or jwk_data.get("alg") or "ES256"
+        if alg not in ("ES256", "RS256"):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=f"Unsupported token algorithm: {alg}",
+            )
+
         payload = jwt.decode(
             token,
-            key,
-            algorithms=["RS256"],
+            signing_key.key,
+            algorithms=[alg],
             audience="authenticated",
             options={"verify_aud": True},
         )
         return payload
+    except HTTPException:
+        raise
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
