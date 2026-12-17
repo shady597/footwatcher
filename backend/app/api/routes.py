@@ -45,12 +45,13 @@ def _get_extract_service():
 
 
 def _save_upload(file: UploadFile, user_id: str) -> Path:
-    ext = Path(file.filename).suffix.lower()
+    safe_name = Path(file.filename or "upload.mp4").name
+    ext = Path(safe_name).suffix.lower()
     if ext not in settings.allowed_extensions:
         raise HTTPException(status_code=400, detail=f"Unsupported file type: {ext}")
     user_dir = settings.upload_dir / user_id
     user_dir.mkdir(parents=True, exist_ok=True)
-    dest = user_dir / file.filename
+    dest = user_dir / safe_name
     with dest.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
     return dest

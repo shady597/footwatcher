@@ -14,7 +14,7 @@ class JobStatus(str, Enum):
 class UploadResponse(BaseModel):
     job_id: str
     filename: str
-    status: JobStatus
+    status: str
     message: str
 
 
