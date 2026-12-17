@@ -1,8 +1,9 @@
 import axios from "axios";
-import { Constants } from "expo";
 import { supabase } from "../supabaseClient";
 
-const API_BASE = Constants.expoConfig?.extra?.API_BASE || "http://localhost:8000";
+const API_BASE =
+  process.env.EXPO_PUBLIC_API_BASE ||
+  "http://localhost:8000";
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -22,27 +23,27 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-export const uploadVideo = async (fileUri: string) => {
+export const uploadVideo = async (fileUri) => {
   const formData = new FormData();
   formData.append("file", {
     uri: fileUri,
     type: "video/mp4",
     name: "match.mp4",
-  } as any);
+  });
   const response = await api.post("/api/upload", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return response.data;
 };
 
-export const calibrateVideo = async (videoId: string, everyS: number = 4) => {
+export const calibrateVideo = async (videoId, everyS = 4) => {
   const formData = new FormData();
   formData.append("every_s", String(everyS));
   const response = await api.post(`/api/calibrate/${videoId}`, formData);
   return response.data;
 };
 
-export const extractVideo = async (videoId: string, params: any) => {
+export const extractVideo = async (videoId, params) => {
   const formData = new FormData();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== null && value !== undefined) {
@@ -53,7 +54,7 @@ export const extractVideo = async (videoId: string, params: any) => {
   return response.data;
 };
 
-export const getJob = async (jobId: string) => {
+export const getJob = async (jobId) => {
   const response = await api.get(`/api/jobs/${jobId}`);
   return response.data;
 };
@@ -63,17 +64,17 @@ export const listMatches = async () => {
   return response.data;
 };
 
-export const getMatchStats = async (matchId: string) => {
+export const getMatchStats = async (matchId) => {
   const response = await api.get(`/api/matches/${matchId}/stats`);
   return response.data;
 };
 
-export const getMatchSummary = async (matchId: string) => {
+export const getMatchSummary = async (matchId) => {
   const response = await api.get(`/api/matches/${matchId}/summary`);
   return response.data;
 };
 
-export const renderMatch = async (matchId: string, params: any) => {
+export const renderMatch = async (matchId, params) => {
   const formData = new FormData();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== null && value !== undefined) {
@@ -84,16 +85,16 @@ export const renderMatch = async (matchId: string, params: any) => {
   return response.data;
 };
 
-export const getVideoUrl = (filename: string) => {
+export const getVideoUrl = (filename) => {
   return `${API_BASE}/outputs/${filename}`;
 };
 
-export const initiatePayment = async (params: any) => {
+export const initiatePayment = async (params) => {
   const response = await api.post("/api/payments/initiate", params);
   return response.data;
 };
 
-export const getPaymentStatus = async (checkoutRequestId: string) => {
+export const getPaymentStatus = async (checkoutRequestId) => {
   const response = await api.get(`/api/payments/status/${checkoutRequestId}`);
   return response.data;
 };

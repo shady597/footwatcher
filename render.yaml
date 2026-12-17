@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: pitch-replay-api
+    runtime: python
+    rootDir: .
+    buildCommand: pip install --upgrade pip && pip install -r backend/requirements.txt && pip install .
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DEBUG
+        value: "false"
+      - key: CORS_ORIGINS
+        value: '["*"]'
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DARAJA_CONSUMER_KEY
+        sync: false
+      - key: DARAJA_CONSUMER_SECRET
+        sync: false
+      - key: DARAJA_SHORTCODE
+        sync: false
+      - key: DARAJA_PASSKEY
+        sync: false
+      - key: DARAJA_ENVIRONMENT
+        value: sandbox
+      - key: DARAJA_CALLBACK_URL
+        sync: false
+
+  - type: web
+    name: pitch-replay-web
+    runtime: static
+    rootDir: mobile
+    buildCommand: npm ci && npm run build:web
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: EXPO_PUBLIC_API_BASE
+        sync: false # Set to your deployed backend URL, e.g. https://pitch-replay-api.onrender.com

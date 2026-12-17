@@ -4,15 +4,15 @@ import { createStackNavigator } from "@react-navigation/stack";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AuthProvider, useAuth } from "../src/context/AuthContext";
-import { JobProvider, useJob } from "../src/context/JobContext";
-import HomeScreen from "../src/screens/HomeScreen";
-import UploadScreen from "../src/screens/UploadScreen";
-import StatsScreen from "../src/screens/StatsScreen";
-import RenderScreen from "../src/screens/RenderScreen";
-import PaymentScreen from "../src/screens/PaymentScreen";
-import LoginScreen from "../src/screens/LoginScreen";
-import SignupScreen from "../src/screens/SignupScreen";
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
+import { JobProvider, useJob } from "./src/context/JobContext";
+import HomeScreen from "./src/screens/HomeScreen";
+import UploadScreen from "./src/screens/UploadScreen";
+import StatsScreen from "./src/screens/StatsScreen";
+import RenderScreen from "./src/screens/RenderScreen";
+import PaymentScreen from "./src/screens/PaymentScreen";
+import LoginScreen from "./src/screens/LoginScreen";
+import SignupScreen from "./src/screens/SignupScreen";
 
 const Stack = createStackNavigator();
 

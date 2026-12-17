@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     debug: bool = True
     host: str = "0.0.0.0"
     port: int = 8000
+    database_url: str = "sqlite:///./payments.db"
+    cors_origins: list[str] = ["*"]
     upload_dir: Path = Path("uploads")
     processing_dir: Path = Path("processing")
     output_dir: Path = Path("outputs")
