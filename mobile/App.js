@@ -2,7 +2,7 @@ import React from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { JobProvider, useJob } from "./src/context/JobContext";
@@ -83,11 +83,13 @@ function AuthNavigator() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <JobProvider>
-        <AppContent />
-      </JobProvider>
-    </AuthProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <AuthProvider>
+        <JobProvider>
+          <AppContent />
+        </JobProvider>
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }
 
