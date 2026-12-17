@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings
 from pathlib import Path
+import json
 
 
 class Settings(BaseSettings):
@@ -8,8 +9,22 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     database_url: str = "sqlite:///./payments.db"
-    cors_origins: list[str] = ["*"]
+    cors_origins: str = "*"
     upload_dir: Path = Path("uploads")
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        raw = (self.cors_origins or "").strip()
+        if not raw or raw == "*":
+            return ["*"]
+        if raw.startswith("["):
+            try:
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    return [str(o).strip().rstrip("/") for o in parsed if str(o).strip()]
+            except json.JSONDecodeError:
+                pass
+        return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
     processing_dir: Path = Path("processing")
     output_dir: Path = Path("outputs")
     max_upload_mb: int = 500

@@ -11,10 +11,11 @@ from app.database import init_db
 
 app = FastAPI(title="pitch-replay API", version="0.1.0")
 
+_origins = settings.cors_origins_list
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=settings.cors_origins != ["*"],
+    allow_origins=_origins,
+    allow_credentials=_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
