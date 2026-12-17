@@ -24,7 +24,7 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-export const uploadVideo = async (fileOrAsset) => {
+export const uploadVideo = async (fileOrAsset, onProgress) => {
   const formData = new FormData();
   const isString = typeof fileOrAsset === "string";
   const uri = isString ? fileOrAsset : fileOrAsset?.uri;
@@ -34,6 +34,16 @@ export const uploadVideo = async (fileOrAsset) => {
   const mimeType =
     (!isString && (fileOrAsset?.mimeType || fileOrAsset?.type || fileOrAsset?.file?.type)) ||
     "video/mp4";
+
+  const config = {
+    timeout: 0,
+    onUploadProgress: (progressEvent) => {
+      if (onProgress && progressEvent.total) {
+        const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+        onProgress(pct);
+      }
+    },
+  };
 
   if (Platform.OS === "web") {
     if (!isString && fileOrAsset?.file instanceof Blob) {
@@ -45,7 +55,7 @@ export const uploadVideo = async (fileOrAsset) => {
       const blob = await resp.blob();
       formData.append("file", blob, filename);
     }
-    const response = await api.post("/api/upload", formData, { timeout: 120000 });
+    const response = await api.post("/api/upload", formData, config);
     return response.data;
   }
 
@@ -55,8 +65,8 @@ export const uploadVideo = async (fileOrAsset) => {
     name: filename,
   });
   const response = await api.post("/api/upload", formData, {
+    ...config,
     headers: { "Content-Type": "multipart/form-data" },
-    timeout: 120000,
   });
   return response.data;
 };

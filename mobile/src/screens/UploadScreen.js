@@ -101,6 +101,7 @@ export default function UploadScreen({ navigation }) {
   const [videoAsset, setVideoAsset] = useState(null);
   const [uploadedVideoId, setUploadedVideoId] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState(null);
   const [jobStatus, setJobStatus] = useState(null);
   const [extractParams, setExtractParams] = useState({
@@ -133,9 +134,10 @@ export default function UploadScreen({ navigation }) {
       return;
     }
     setUploading(true);
+    setUploadProgress(0);
     setUploadError(null);
     try {
-      const result = await uploadVideo(videoAsset);
+      const result = await uploadVideo(videoAsset, (pct) => setUploadProgress(pct));
       setUploadedVideoId(result.job_id);
       setJobStatus(result);
     } catch (err) {
@@ -210,7 +212,12 @@ export default function UploadScreen({ navigation }) {
               style={[styles.uploadBtn, uploading && { opacity: 0.6 }]}
             >
               {uploading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <ActivityIndicator color="#FFFFFF" />
+                  <Text style={styles.uploadBtnText}>
+                    {uploadProgress > 0 ? `Uploading ${uploadProgress}%` : "Uploading..."}
+                  </Text>
+                </View>
               ) : (
                 <Text style={styles.uploadBtnText}>Upload</Text>
               )}
