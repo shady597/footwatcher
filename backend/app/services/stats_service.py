@@ -3,7 +3,7 @@
 import sys
 import json
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Union
 
 SRC_PATH = Path(__file__).resolve().parents[3] / "src"
 if str(SRC_PATH) not in sys.path:
@@ -17,17 +17,23 @@ class StatsService:
     def __init__(self, output_dir: Path):
         self.output_dir = output_dir
 
-    def get_stats(self, match_id: str) -> Dict[str, Any]:
+    def _resolve_match_dir(self, match_id_or_dir: Union[str, Path]) -> Path:
+        if isinstance(match_id_or_dir, Path):
+            return match_id_or_dir
+        return self.output_dir / match_id_or_dir
+
+    def get_stats(self, match_id_or_dir: Union[str, Path]) -> Dict[str, Any]:
         """Return whole-clip stats JSON for a processed match."""
-        match_dir = self.output_dir / match_id
+        match_dir = self._resolve_match_dir(match_id_or_dir)
         clip = load_clip(match_dir)
         result = summary(clip)
-        result["match_id"] = match_id
+        result["match_id"] = match_dir.name
         return result
 
-    def get_match_summary(self, match_id: str) -> Dict[str, Any]:
+    def get_match_summary(self, match_id_or_dir: Union[str, Path]) -> Dict[str, Any]:
         """Return a lightweight summary for match listings."""
-        match_dir = self.output_dir / match_id
+        match_dir = self._resolve_match_dir(match_id_or_dir)
+        match_id = match_dir.name
         match_json = match_dir / "match.json"
         report_path = match_dir / ".cache" / "report.json"
 
@@ -52,12 +58,13 @@ class StatsService:
             "mean_calibration_error_m": report.get("mean_calibration_error_m"),
         }
 
-    def list_matches(self) -> list[Dict[str, Any]]:
+    def list_matches(self, output_dir: Optional[Path] = None) -> list[Dict[str, Any]]:
         """List all processed matches."""
-        if not self.output_dir.exists():
+        target_dir = output_dir or self.output_dir
+        if not target_dir.exists():
             return []
         matches = []
-        for child in sorted(self.output_dir.iterdir()):
+        for child in sorted(target_dir.iterdir()):
             if child.is_dir() and (child / "match.json").exists():
-                matches.append(self.get_match_summary(child.name))
+                matches.append(self.get_match_summary(child))
         return matches

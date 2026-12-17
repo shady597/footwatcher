@@ -9,7 +9,7 @@ import {
   TextInput,
   Switch,
 } from "react-native";
-import { ImagePicker } from "expo-image-picker";
+import * as ImagePicker from "expo-image-picker";
 import { useJob } from "../context/JobContext";
 import { uploadVideo, calibrateVideo, extractVideo } from "../api/client";
 
@@ -98,7 +98,10 @@ const styles = {
 
 export default function UploadScreen({ navigation }) {
   const { createJob, pollJob, currentJobId } = useJob();
-  const [videoUri, setVideoUri] = useState(null);
+  const [videoAsset, setVideoAsset] = useState(null);
+  const [uploadedVideoId, setUploadedVideoId] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState(null);
   const [jobStatus, setJobStatus] = useState(null);
   const [extractParams, setExtractParams] = useState({
     calibration_id: "",
@@ -113,24 +116,34 @@ export default function UploadScreen({ navigation }) {
 
   const pickVideo = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+      mediaTypes: ["videos"],
       allowsMultipleSelection: false,
       quality: 1,
     });
-    if (!result.canceled && result.assets[0]) {
-      setVideoUri(result.assets[0].uri);
+    if (!result.canceled && result.assets?.[0]) {
+      setVideoAsset(result.assets[0]);
+      setUploadedVideoId(null);
+      setUploadError(null);
     }
   };
 
   const handleUpload = async () => {
-    if (!videoUri) {
+    if (!videoAsset) {
       Alert.alert("Error", "Please select a video first");
       return;
     }
-    const job = await createJob("upload", () => uploadVideo(videoUri));
-    if (job) {
-      setJobStatus(job);
-      navigation.navigate("Home");
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const result = await uploadVideo(videoAsset);
+      setUploadedVideoId(result.job_id);
+      setJobStatus(result);
+    } catch (err) {
+      const msg = err?.response?.data?.detail || err?.message || "Upload failed";
+      setUploadError(msg);
+      Alert.alert("Upload failed", msg);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -182,16 +195,27 @@ export default function UploadScreen({ navigation }) {
 
         <TouchableOpacity onPress={pickVideo} style={styles.pickContainer}>
           <Text style={styles.pickText}>
-            {videoUri ? "Change Video" : "Select Video from Gallery"}
+            {videoAsset ? "Change Video" : "Select Video from Gallery"}
           </Text>
         </TouchableOpacity>
 
-        {videoUri && (
+        {videoAsset && (
           <View style={styles.selectedContainer}>
-            <Text style={styles.selectedText}>Video selected</Text>
-            <TouchableOpacity onPress={handleUpload} style={styles.uploadBtn}>
-              <Text style={styles.uploadBtnText}>Upload</Text>
+            <Text style={styles.selectedText}>
+              {videoAsset.fileName || videoAsset.file?.name || "Video selected"}
+            </Text>
+            <TouchableOpacity
+              onPress={handleUpload}
+              disabled={uploading}
+              style={[styles.uploadBtn, uploading && { opacity: 0.6 }]}
+            >
+              {uploading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.uploadBtnText}>Upload</Text>
+              )}
             </TouchableOpacity>
+            {uploadError && <Text style={styles.jobError}>{uploadError}</Text>}
           </View>
         )}
       </View>
@@ -264,9 +288,8 @@ export default function UploadScreen({ navigation }) {
 
         <TouchableOpacity
           onPress={() => {
-            if (videoUri) {
-              const id = videoUri.split("/").pop().replace(".mp4", "");
-              handleExtract(id);
+            if (uploadedVideoId) {
+              handleExtract(uploadedVideoId);
             } else {
               Alert.alert("Error", "Please upload a video first");
             }

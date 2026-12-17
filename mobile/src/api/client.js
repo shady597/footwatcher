@@ -1,4 +1,5 @@
 import axios from "axios";
+import { Platform } from "react-native";
 import { supabase } from "../supabaseClient";
 
 const API_BASE =
@@ -23,15 +24,39 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-export const uploadVideo = async (fileUri) => {
+export const uploadVideo = async (fileOrAsset) => {
   const formData = new FormData();
+  const isString = typeof fileOrAsset === "string";
+  const uri = isString ? fileOrAsset : fileOrAsset?.uri;
+  const filename =
+    (!isString && (fileOrAsset?.fileName || fileOrAsset?.name || fileOrAsset?.file?.name)) ||
+    "match.mp4";
+  const mimeType =
+    (!isString && (fileOrAsset?.mimeType || fileOrAsset?.type || fileOrAsset?.file?.type)) ||
+    "video/mp4";
+
+  if (Platform.OS === "web") {
+    if (!isString && fileOrAsset?.file instanceof Blob) {
+      formData.append("file", fileOrAsset.file, filename);
+    } else if (fileOrAsset instanceof Blob) {
+      formData.append("file", fileOrAsset, filename);
+    } else {
+      const resp = await fetch(uri);
+      const blob = await resp.blob();
+      formData.append("file", blob, filename);
+    }
+    const response = await api.post("/api/upload", formData, { timeout: 120000 });
+    return response.data;
+  }
+
   formData.append("file", {
-    uri: fileUri,
-    type: "video/mp4",
-    name: "match.mp4",
+    uri,
+    type: mimeType,
+    name: filename,
   });
   const response = await api.post("/api/upload", formData, {
     headers: { "Content-Type": "multipart/form-data" },
+    timeout: 120000,
   });
   return response.data;
 };
