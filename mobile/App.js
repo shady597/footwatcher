@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import {
+  DarkTheme,
   NavigationContainer,
   useNavigationContainerRef,
 } from "@react-navigation/native";
@@ -25,8 +26,10 @@ import SignupScreen from "./src/screens/SignupScreen";
 const Stack = createStackNavigator();
 
 const NAV_THEME = {
+  ...DarkTheme,
   dark: true,
   colors: {
+    ...DarkTheme.colors,
     background: "#000000",
     card: "#1C1C1E",
     text: "#FFFFFF",
